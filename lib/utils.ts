@@ -102,38 +102,65 @@ export const reverseFieldAttributes = (
 };
 
 export const generateFieldString = (fields: ScanAttributes[]): string => {
-  //TODO:
-  if (fields.length === 0)
-    return "Detect the fields and produce the result by reading the image";
-  let fieldAttr: string =
-    "These are the fields in the document you have to get: \t";
-  fields.forEach((item, index) => {
-    fieldAttr = fieldAttr + `\n- `;
-    fieldAttr = fieldAttr + `${item.name}: ${item.type}`;
-    if (item.children && item.children.length > 0) {
-      fieldAttr = fieldAttr + "\n  Children:\n";
-      item.children.forEach((child) => {
-        fieldAttr = fieldAttr + generateNestedStringForField(child, 2);
-      });
-    }
+  if (fields.length === 0) {
+    return "No predefined fields were provided. Detect the relevant fields from the document and return only JSON.";
+  }
+
+  const lines = [
+    "Extract the following fields using the exact keys and nesting:",
+  ];
+
+  fields.forEach((field) => {
+    lines.push(generateNestedStringForField(field));
   });
-  return fieldAttr;
+
+  return lines.join("\n");
 };
+
+const parseFieldType = (type: string): { baseType: string; isArray: boolean } => {
+  const arraySuffix = "- List";
+  const isArray = type.endsWith(arraySuffix);
+  const baseType = isArray ? type.slice(0, -arraySuffix.length).trim() : type;
+
+  return { baseType, isArray };
+};
+
+const buildTypeConstraint = (type: string, hasChildren: boolean): string => {
+  const { baseType, isArray } = parseFieldType(type);
+  const normalizedType =
+    baseType === "Detect the type"
+      ? hasChildren
+        ? "object"
+        : "auto-detected scalar"
+      : baseType;
+
+  if (isArray) {
+    return `array of ${normalizedType}`;
+  }
+
+  return normalizedType;
+};
+
 const generateNestedStringForField = (
   field: ScanAttributes,
-  depth: number = 0
+  depth: number = 0,
+  parentPath: string = ""
 ): string => {
-  let result = "";
   const indent = "  ".repeat(depth);
+  const fieldPath = parentPath ? `${parentPath}.${field.name}` : field.name;
+  const typeConstraint = buildTypeConstraint(
+    field.type,
+    (field.children?.length ?? 0) > 0
+  );
+  const childRule = field.children?.length
+    ? ` Include only nested keys under \`${fieldPath}\`.`
+    : "";
 
-  result += `${indent}- ${field.name}: ${field.type}\n`;
+  let result = `${indent}- ${fieldPath} (type: ${typeConstraint}): Value must be ${typeConstraint}.${childRule}`;
 
-  if (field.children && field.children.length > 0) {
-    result += `${indent}  Children:\n`;
-    field.children.forEach((child) => {
-      result += generateNestedStringForField(child, depth + 2);
-    });
-  }
+  field.children?.forEach((child) => {
+    result += `\n${generateNestedStringForField(child, depth + 1, fieldPath)}`;
+  });
 
   return result;
 };
