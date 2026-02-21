@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { expiresInMs, maxAgeSeconds } from "@/app/api/sessionCookieLifetime";
 import { cookies } from "next/headers";
 import { adminAuth } from "@/lib/firebase-admin";
 
@@ -10,10 +11,8 @@ export async function POST(req: Request) {
       return new NextResponse("Missing ID Token", { status: 400 });
     }
 
-    // Create session cookie valid for 100 days
-    const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days in ms
     const sessionCookie = await adminAuth.createSessionCookie(idToken, {
-      expiresIn,
+      expiresIn: expiresInMs,
     });
 
     const cookieStore = await cookies();
@@ -21,7 +20,7 @@ export async function POST(req: Request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: expiresIn / 1000, // in seconds
+      maxAge: maxAgeSeconds,
     });
 
     return new NextResponse("Signup successful", { status: 200 });
