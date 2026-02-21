@@ -3,7 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import { adminIncrement, db } from "@/lib/firebase-admin";
 
 const genAI = new GoogleGenAI({
-  apiKey: process.env.NEXT_PUBLIC_GEMINI_API || "",
+  apiKey: process.env.GEMINI_API_KEY || "",
 });
 
 // Helper function to convert Buffer to GenerativeContent blob for Gemini

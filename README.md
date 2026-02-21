@@ -47,3 +47,29 @@ cd datomate
 npm install
 npm run dev
 ```
+
+
+## 🔐 Environment Variables
+
+Create a `.env.local` file with the following values:
+
+```bash
+# Client-side Firebase SDK config (safe to expose to browser)
+NEXT_PUBLIC_FIREBASE_API=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+
+# Server-side Firebase Admin SDK credentials (keep private)
+FIREBASE_PROJECT_ID=
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+
+# Server-side Gemini API key (keep private)
+GEMINI_API_KEY=
+```
+
+> Keep `NEXT_PUBLIC_*` variables only for browser-required client SDK config (for example `lib/firebase-config.ts`).
+
+---
+
