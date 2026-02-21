@@ -1,6 +1,7 @@
 import { adminAuth } from "@/lib/firebase-admin";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { expiresInMs, maxAgeSeconds } from "@/app/api/sessionCookieLifetime";
 
 export async function POST(req: Request) {
   const { idToken } = await req.json();
@@ -9,18 +10,16 @@ export async function POST(req: Request) {
   }
 
   try {
-    const expiresIn = 60 * 60 * 24 * 10 * 1000; // 5 days
-
     const cookieStore = await cookies();
     const sessionCookie = await adminAuth.createSessionCookie(idToken, {
-      expiresIn,
+      expiresIn: expiresInMs,
     });
 
     cookieStore.set("authToken", sessionCookie, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: expiresIn,
+      maxAge: maxAgeSeconds,
     });
     return new NextResponse("OK", { status: 200 });
   } catch (error) {
